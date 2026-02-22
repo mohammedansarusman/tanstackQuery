@@ -1,0 +1,83 @@
+-----------------------------------------------
+main.jsx
+-----------------------------------------------
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import './index.css'
+import App from './App.jsx'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+const queryClient = new QueryClient();
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <App />
+    </QueryClientProvider>
+  </StrictMode>,
+)
+
+-------------------------------------------  
+ProductItems.jsx
+--------------------------------------------
+import { useQuery } from "@tanstack/react-query";
+import axios from "axios";
+import { useState } from "react";
+
+export const ProductItems = () => {
+  const [page, setPage] = useState(1);
+
+  const fetchProducts = async (page) => {
+    const response = await axios.get(
+      `http://localhost:4000/products?_limit=${6}&_page=${page}`,
+    );
+    return response.data;
+  };
+
+  const { data, error, isLoading } = useQuery({
+    queryKey: ["products", page],
+    queryFn: () => fetchProducts(page),
+    keepPreviousData:true,
+  });
+  
+
+  if (isLoading) return <div>Loading...</div>;
+  if (error) return <div>Error = {error.message}</div>;
+  return (
+    <div className="w-full flex flex-col items-center">
+      <div className="w-full h-20 flex justify-center items-center">
+        <h1 className="text-sky-800 text-2xl font-semibold">Products</h1>
+      </div>
+      <div className="w-3/4 h-[600px] grid grid-cols-3 gap-1 place-items-center ">
+        {data?.map((item) => (
+          <div key={item.id} className="w-[250px] h-[300px] px-2">
+            {
+              <img
+                className="w-full h-3/4 object-contain"
+                src={item?.image}
+                alt="image"
+              />
+            }
+            <p className="text-sm truncate">{item?.title}</p>
+            <p className="text-sm truncate">{item?.price}</p>
+          </div>
+        ))}
+      </div>
+      <div className="w-full flex justify-center items-center py-2 gap-5">
+        <button
+          className={`w-[100px] h-[50px] rounded-full ${page === 1 ? "bg-gray-500 cursor-not-allowed" : "bg-gradient-to-l from-amber-500 to-purple-400"}`}
+          onClick={() => setPage((prev) => prev - 1)}
+          disabled={page === 1}
+        >
+          Previous
+        </button>
+        <button 
+          className={`w-[100px] h-[50px] rounded-full ${page === 9 ? "bg-gray-500 cursor-not-allowed" : "bg-gradient-to-l from-amber-500 to-purple-400"}`}
+          onClick={() => setPage((prev) => prev + 1)}
+          disabled={page === 9}
+        >
+          Next
+        </button>
+      </div>
+      <div className="w-full flex justify-center text-2xl text-black">{page}</div>
+    </div>
+  );
+};
